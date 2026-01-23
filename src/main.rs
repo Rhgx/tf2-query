@@ -76,12 +76,13 @@ async fn main() -> anyhow::Result<()> {
 
     let server_filter = Filter::new(&args);
 
-    eprintln!("getting server list from API...");
-
-    eprintln!("time: {}", chrono::Utc::now());
+    if !args.quiet {
+        eprintln!("getting server list from API...");
+        eprintln!("time: {}", chrono::Utc::now());
+    }
 
     let serverlist_unfiltered = client
-        .serverlist(server_filter.build_api_filter_expression())
+        .serverlist_fragmented(server_filter.build_api_filter_expression())
         .await?;
 
     let mut servers = Vec::with_capacity(serverlist_unfiltered.len());
@@ -111,9 +112,11 @@ async fn main() -> anyhow::Result<()> {
 
     let mut interval = tokio::time::interval(Duration::from_secs(1));
 
-    eprintln!(
-        "{num_filtered_servers} servers found after additional filtering (out of {num_unfiltered_servers} returned by the API)"
-    );
+    if !args.quiet {
+        eprintln!(
+            "{num_filtered_servers} servers found after additional filtering (out of {num_unfiltered_servers} returned by the API)"
+        );
+    }
 
     // fetch players
     for (index, server) in filtered_servers.iter_mut().enumerate() {
@@ -127,14 +130,16 @@ async fn main() -> anyhow::Result<()> {
                 _ = interval.tick() => {}
             }
 
-            eprintln!(
-                "({} of {}) - fetching players for {} ({}:{})...",
-                index + 1,
-                num_filtered_servers,
-                server.name,
-                server.ip,
-                server.port
-            );
+            if !args.quiet {
+                eprintln!(
+                    "({} of {}) - fetching players for {} ({}:{})...",
+                    index + 1,
+                    num_filtered_servers,
+                    server.name,
+                    server.ip,
+                    server.port
+                );
+            }
 
             match server.fetch_players(&client).await {
                 Ok(()) => {}
@@ -143,7 +148,7 @@ async fn main() -> anyhow::Result<()> {
                     error!("Error fetching players: {e:#}");
                 }
             }
-        } else {
+        } else if !args.quiet {
             eprintln!(
                 "({} of {}) - not fetching players for {} ({}:{})...",
                 index + 1,
@@ -190,6 +195,10 @@ struct Args {
     /// Filter: only servers matching this name pattern. '*' is a wildcard. Ignored if  `--valve` or `--valve-location` are specified.
     #[clap(long)]
     filter_name: Option<String>,
+
+    /// Suppress verbose progress output
+    #[clap(short, long)]
+    quiet: bool,
 
     #[clap(subcommand)]
     subcommand: Option<Subcommands>,

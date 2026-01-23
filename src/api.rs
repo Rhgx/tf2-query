@@ -104,6 +104,103 @@ impl ApiClient {
 
         Ok(servers)
     }
+
+    /// Query by datacenter in parallel and combine results to bypass Steam's 10k limit per request.
+    /// Uses name_match patterns to split queries by Valve datacenter location.
+    /// Deduplicates servers by their address.
+    pub(crate) async fn serverlist_fragmented(
+        &self,
+        base_filter: String,
+    ) -> anyhow::Result<Vec<RawServer>> {
+        use std::collections::HashSet;
+
+        // Valve datacenter codes (airport codes)
+        // Each datacenter should have far fewer than 10k servers
+        let datacenters = [
+            "sea", // Seattle, USA
+            "lax", // Los Angeles, USA
+            "ord", // Chicago, USA
+            "dfw", // Dallas, USA
+            "atl", // Atlanta, USA
+            "iad", // Virginia, USA
+            "lim", // Lima, Peru
+            "gru", // São Paulo, Brazil
+            "scl", // Santiago, Chile
+            "eze", // Buenos Aires, Argentina
+            "lhr", // London, UK
+            "mad", // Madrid, Spain
+            "fra", // Frankfurt, Germany
+            "fsn", // Falkenstein, Germany (Hetzner)
+            "vie", // Vienna, Austria
+            "waw", // Warsaw, Poland
+            "sto", // Stockholm, Sweden
+            "hel", // Helsinki, Finland
+            "dxb", // Dubai, UAE
+            "jnb", // Johannesburg, South Africa
+            "maa", // Chennai, India
+            "bom", // Mumbai, India
+            "sgp", // Singapore
+            "hkg", // Hong Kong
+            "seo", // Seoul, South Korea
+            "tyo", // Tokyo, Japan
+            "syd", // Sydney, Australia
+        ];
+
+        // Remove name_match from base filter if present - we'll add our own
+        let base_without_name_match = if let Some(idx) = base_filter.find("\\name_match\\") {
+            base_filter[..idx].to_string()
+        } else {
+            base_filter.clone()
+        };
+
+        let futures: Vec<_> = datacenters
+            .iter()
+            .map(|&dc| {
+                // Match pattern: "Valve Matchmaking Server (*srcds*-{dc}* #*)"
+                let filter = format!(
+                    "{}\\name_match\\Valve Matchmaking Server (*srcds*-{}* #*)",
+                    base_without_name_match, dc
+                );
+                debug!("Querying datacenter {}: filter={}", dc, filter);
+                self.serverlist(filter)
+            })
+            .collect();
+
+        let results = futures::future::join_all(futures).await;
+
+        let mut seen_addrs: HashSet<String> = HashSet::new();
+        let mut combined = Vec::new();
+
+        for (i, result) in results.into_iter().enumerate() {
+            match result {
+                Ok(servers) => {
+                    debug!(
+                        "Datacenter {} ({}) returned {} servers",
+                        i,
+                        datacenters[i],
+                        servers.len()
+                    );
+                    for server in servers {
+                        if seen_addrs.insert(server.addr.clone()) {
+                            combined.push(server);
+                        }
+                    }
+                }
+                Err(e) => {
+                    // Log error but continue with other datacenters
+                    log::warn!("Failed to query datacenter {}: {}", datacenters[i], e);
+                }
+            }
+        }
+
+        // If fragmented query returned nothing, fall back to single query
+        if combined.is_empty() {
+            log::warn!("Fragmented query returned 0 servers, falling back to single query");
+            return self.serverlist(base_filter).await;
+        }
+
+        Ok(combined)
+    }
 }
 
 /// Convert an IP address to an integer, ready to be passed to Steam's API.

@@ -1,5 +1,4 @@
-
-# TF2Query
+# TF2Query (Fork)
 
 A tool for querying data about currently online Team Fortress 2 servers from the Steam API, including fetching their online players (currently only supported for servers behind SDR, so all Valve servers and some community servers).
 
@@ -57,30 +56,30 @@ Specify this using `--valve-location code`, which matches any starting with `cod
 
 Here is a list of known valid locations, based on the in-game list under matchmaking settings. This list may not be exhaustive.
 
-- Sydney, Australia: `syd`
-- Singapore: `sgp`
-- Hong Kong: `hkg`
-- Ambattur, Chennai, India: `maa`
-- Mumbai, India: `bom`
-- Los Angeles, USA: `lax`
-- Tokyo, Japan: `tyo`
 - Seattle, USA: `sea`
+- Los Angeles, USA: `lax`
+- Chicago, USA: `ord`
 - Dallas, USA: `dfw`
 - Atlanta, USA: `atl`
-- Chicago, USA: `ord`
 - Sterling, Virginia, USA: `iad`
-- Seoul, South Korea: `seo`
 - Lima, Peru: `lim`
+- Sao Paulo, Brazil: `gru`
 - Santiago, Chile: `scl`
-- Dubai, UAE: `dxb`
+- Buenos Aires, Argentina: `eze`
 - London, England: `lhr`
+- Madrid, Spain: `mad`
 - Frankfurt, Germany: `fra`
 - Falkenstein, Germany: `fsn`
-- Madrid, Spain: `mad`
-- Buenos Aires, Argentina: `eze`
 - Vienna, Austria: `vie`
 - Warsaw, Poland: `waw`
 - Stockholm, Sweden: `sto`
-- Sao Paulo, Brazil: `gru`
-- Johannesburg, South Africa: `jnb`
 - Helsinki, Finland: `hel`
+- Dubai, UAE: `dxb`
+- Johannesburg, South Africa: `jnb`
+- Ambattur, Chennai, India: `maa`
+- Mumbai, India: `bom`
+- Singapore: `sgp`
+- Hong Kong: `hkg`
+- Seoul, South Korea: `seo`
+- Tokyo, Japan: `tyo`
+- Sydney, Australia: `syd`
