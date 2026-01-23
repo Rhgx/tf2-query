@@ -1,4 +1,4 @@
-# TF2Query (Fork)
+# TF2Query
 
 A tool for querying data about currently online Team Fortress 2 servers from the Steam API, including fetching their online players (currently only supported for servers behind SDR, so all Valve servers and some community servers).
 
