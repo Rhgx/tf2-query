@@ -19,6 +19,7 @@ static STEAM_API_URL: LazyLock<Url> = std::sync::LazyLock::new(|| {
     Url::parse("https://api.steampowered.com").expect("Hardcoded URL should be valid")
 });
 
+#[derive(Clone)]
 pub(crate) struct ApiClient {
     client: reqwest::Client,
     key: String,

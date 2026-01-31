@@ -1,6 +1,15 @@
-use crate::{Args, api::Server};
+use crate::api::Server;
 
 use std::fmt::Write;
+
+/// Parameters for building a server list filter. Used by the API layer (e.g. from query params).
+pub(crate) struct ServerListParams {
+    pub(crate) valve: bool,
+    pub(crate) valve_location: Option<String>,
+    pub(crate) has_players: bool,
+    pub(crate) no_mvm: bool,
+    pub(crate) filter_name: Option<String>,
+}
 
 pub(crate) struct Filter {
     only_valve: bool,
@@ -12,35 +21,35 @@ pub(crate) struct Filter {
 }
 
 impl Filter {
-    pub(crate) fn new(args: &Args) -> Self {
+    pub(crate) fn new(params: &ServerListParams) -> Self {
         let mut required_tags = vec![];
         let mut forbidden_tags = vec![];
-        let mut only_valve: bool = false;
-        let mut min_players: i32 = 0;
-        let mut name_filter: Option<String> = args.filter_name.clone();
+        let mut only_valve = false;
+        let mut min_players = 0;
+        let mut name_filter = params.filter_name.clone();
 
-        if args.no_mvm {
+        if params.no_mvm {
             forbidden_tags.push("mvm".into());
         }
 
-        if args.valve || args.valve_location.is_some() {
+        if params.valve || params.valve_location.is_some() {
             only_valve = true;
             required_tags.push("valve".into());
 
             let name_pattern = format!(
                 "Valve Matchmaking Server (*srcds*-{}* #*)",
-                args.valve_location.clone().unwrap_or_default(), // we postfix with a wildcard anyway, so we want to default to the empty string
+                params.valve_location.clone().unwrap_or_default(),
             );
             name_filter = Some(name_pattern);
         }
 
-        if args.has_players {
+        if params.has_players {
             min_players = 1;
         }
 
         Self {
             only_valve,
-            valve_location: args.valve_location.clone(),
+            valve_location: params.valve_location.clone(),
             name_filter_pattern: name_filter,
             required_tags,
             forbidden_tags,
