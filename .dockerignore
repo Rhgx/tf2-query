@@ -1,0 +1,20 @@
+# Build artifacts
+target/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Git
+.git/
+.gitignore
+
+# Documentation (not needed in build)
+README.md
+LICENSE
+*.md
+
+# Rust toolchain file (we use Docker's rust image)
+rust-toolchain.toml
